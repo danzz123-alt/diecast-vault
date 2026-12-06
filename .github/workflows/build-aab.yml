@@ -52,13 +52,17 @@ jobs:
           KEY_PASS: ${{ secrets.KEY_PASS }}
         run: |
           if [ -n "$KEYSTORE_BASE64" ]; then
-            echo "$KEYSTORE_BASE64" | base64 --decode > release.jks
+            echo "$KEYSTORE_BASE64" | tr -d '[:space:]' | base64 --decode > release.jks
+            PASS=$(printf '%s' "$KEYSTORE_PASS" | tr -d '[:space:]')
+            KPASS=$(printf '%s' "$KEY_PASS" | tr -d '[:space:]')
+            ALIAS=$(printf '%s' "$KEY_ALIAS" | tr -d '[:space:]')
+            echo "Decoded JKS bytes: $(wc -c < release.jks), Pass length: ${#PASS}"
             jarsigner -verbose -sigalg SHA256withRSA -digestalg SHA-256 \
               -keystore release.jks \
-              -storepass "$KEYSTORE_PASS" \
-              -keypass "$KEY_PASS" \
+              -storepass "$PASS" \
+              -keypass "$KPASS" \
               android/app/build/outputs/bundle/release/app-release.aab \
-              "$KEY_ALIAS"
+              "$ALIAS"
             rm -f release.jks
           else
             echo "No keystore secrets set yet; skipping signing."
